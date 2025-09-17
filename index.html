@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualización de Recta Secante y Tangente</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        h1 {
+            color: #2575fc;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        h2 {
+            color: #6a11cb;
+            margin: 20px 0 15px;
+        }
+        
+        p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+        
+        .graph-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 30px 0;
+        }
+        
+        #graphCanvas {
+            border: 2px solid #2575fc;
+            border-radius: 8px;
+            background: #f8f9fa;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #eef5ff;
+            border-radius: 10px;
+            width: 100%;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 200px;
+        }
+        
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2575fc;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+        
+        .values {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background: #2575fc;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #6a11cb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .explanation {
+            background: #eef5ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+        }
+        
+        .secante {
+            background-color: #9c27b0;
+        }
+        
+        .tangente {
+            background-color: #f44336;
+        }
+        
+        .funcion {
+            background-color: #2196f3;
+        }
+        
+        .formula {
+            font-family: 'Courier New', monospace;
+            background: #eee;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Visualización de Recta Secante y Tangente</h1>
+            <p>Una herramienta interactiva para comprender conceptos fundamentales del cálculo diferencial</p>
+        </header>
+        
+        <div class="graph-container">
+            <h2>Función: f(x) = x²</h2>
+            <canvas id="graphCanvas" width="700" height="500"></canvas>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color funcion"></div>
+                    <span>Función f(x)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color secante"></div>
+                    <span>Recta Secante</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color tangente"></div>
+                    <span>Recta Tangente</span>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label for="pointA">Punto A (fijo):</label>
+                    <input type="range" id="pointA" min="-5" max="5" step="0.1" value="1">
+                    <div class="values">
+                        <span>x = -5</span>
+                        <span id="pointAValue">x = 1.0</span>
+                        <span>x = 5</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="pointB">Punto B (acercar a A):</label>
+                    <input type="range" id="pointB" min="-5" max="5" step="0.1" value="3">
+                    <div class="values">
+                        <span>x = -5</span>
+                        <span id="pointBValue">x = 3.0</span>
+                        <span>x = 5</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="resetBtn">Reiniciar</button>
+                <button id="autoBtn">Modo Automático</button>
+            </div>
+            
+            <div class="formula">
+                Pendiente de la secante: m = [f(b) - f(a)] / (b - a)
+            </div>
+        </div>
+        
+        <div class="explanation">
+            <h2>Explicación del Concepto</h2>
+            <p>En cálculo diferencial, la <strong>derivada</strong> de una función en un punto puede interpretarse como la pendiente de la recta tangente a la función en ese punto.</p>
+            
+            <p>La <strong>recta secante</strong> es una línea que corta a la función en dos puntos. Cuando acercamos el punto B al punto A, la recta secante se aproxima a la recta tangente en el punto A.</p>
+            
+            <p>Matemáticamente, esto se expresa como:</p>
+            
+            <div class="formula">
+                f'(a) = lim<sub>b→a</sub> [f(b) - f(a)] / (b - a)
+            </div>
+            
+            <p>Donde f'(a) es la derivada de la función en el punto a, que representa la pendiente de la recta tangente.</p>
+            
+            <p>Esta visualización te permite experimentar con este concepto fundamental del cálculo diferencial, que fue desarrollado independientemente por Isaac Newton y Gottfried Wilhelm Leibniz en el siglo XVII.</p>
+        </div>
+        
+        <footer>
+            <p>Herramienta educativa para visualización de conceptos de cálculo diferencial</p>
+            <p>© 2023 Visualización Matemática Interactiva</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('graphCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Elementos de control
+            const pointASlider = document.getElementById('pointA');
+            const pointBSlider = document.getElementById('pointB');
+            const pointAValue = document.getElementById('pointAValue');
+            const pointBValue = document.getElementById('pointBValue');
+            const resetBtn = document.getElementById('resetBtn');
+            const autoBtn = document.getElementById('autoBtn');
+            
+            // Variables de estado
+            let a = parseFloat(pointASlider.value);
+            let b = parseFloat(pointBSlider.value);
+            let autoMode = false;
+            let animationId = null;
+            
+            // Función a graficar: f(x) = x^2
+            function f(x) {
+                return x * x;
+            }
+            
+            // Derivada de la función: f'(x) = 2x
+            function df(x) {
+                return 2 * x;
+            }
+            
+            // Convertir coordenadas matemáticas a píxeles del canvas
+            function toCanvasX(x) {
+                return (x + 5) * (canvas.width / 10);
+            }
+            
+            function toCanvasY(y) {
+                return canvas.height - (y + 5) * (canvas.height / 20);
+            }
+            
+            // Convertir coordenadas de píxeles a matemáticas
+            function toMathX(canvasX) {
+                return (canvasX * 10 / canvas.width) - 5;
+            }
+            
+            function toMathY(canvasY) {
+                return 5 - (canvasY * 10 / canvas.height);
+            }
+            
+            // Dibujar ejes coordenados
+            function drawAxes() {
+                ctx.beginPath();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                
+                // Eje X
+                ctx.moveTo(0, toCanvasY(0));
+                ctx.lineTo(canvas.width, toCanvasY(0));
+                
+                // Eje Y
+                ctx.moveTo(toCanvasX(0), 0);
+                ctx.lineTo(toCanvasX(0), canvas.height);
+                
+                ctx.stroke();
+                
+                // Dibujar marcas en los ejes
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                
+                // Marcas en el eje X
+                for (let x = -5; x <= 5; x++) {
+                    if (x === 0) continue;
+                    const xPos = toCanvasX(x);
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, toCanvasY(0) - 5);
+                    ctx.lineTo(xPos, toCanvasY(0) + 5);
+                    ctx.stroke();
+                    ctx.fillText(x.toString(), xPos, toCanvasY(0) + 15);
+                }
+                
+                // Marcas en el eje Y
+                for (let y = -5; y <= 5; y++) {
+                    if (y === 0) continue;
+                    const yPos = toCanvasY(y);
+                    ctx.beginPath();
+                    ctx.moveTo(toCanvasX(0) - 5, yPos);
+                    ctx.lineTo(toCanvasX(0) + 5, yPos);
+                    ctx.stroke();
+                    ctx.fillText(y.toString(), toCanvasX(0) - 15, yPos);
+                }
+                
+                // Origen
+                ctx.fillText("0", toCanvasX(0) - 10, toCanvasY(0) + 15);
+            }
+            
+            // Dibujar la función f(x) = x^2
+            function drawFunction() {
+                ctx.beginPath();
+                ctx.strokeStyle = '#2196f3';
+                ctx.lineWidth = 3;
+                
+                const step = 0.1;
+                let x = -5;
+                let firstPoint = true;
+                
+                while (x <= 5) {
+                    const y = f(x);
+                    
+                    if (firstPoint) {
+                        ctx.moveTo(toCanvasX(x), toCanvasY(y));
+                        firstPoint = false;
+                    } else {
+                        ctx.lineTo(toCanvasX(x), toCanvasY(y));
+                    }
+                    
+                    x += step;
+                }
+                
+                ctx.stroke();
+            }
+            
+            // Dibujar la recta secante
+            function drawSecantLine() {
+                const fa = f(a);
+                const fb = f(b);
+                
+                const slope = (fb - fa) / (b - a);
+                const intercept = fa - slope * a;
+                
+                // Calcular puntos para dibujar la línea
+                const x1 = -5;
+                const y1 = slope * x1 + intercept;
+                const x2 = 5;
+                const y2 = slope * x2 + intercept;
+                
+                ctx.beginPath();
+                ctx.strokeStyle = '#9c27b0';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+                ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Mostrar pendiente
+                ctx.fillStyle = '#9c27b0';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText(`m_secante = ${slope.toFixed(2)}`, canvas.width - 150, 30);
+            }
+            
+            // Dibujar la recta tangente
+            function drawTangentLine() {
+                const fa = f(a);
+                const slope = df(a);
+                const intercept = fa - slope * a;
+                
+                // Calcular puntos para dibujar la línea
+                const x1 = -5;
+                const y1 = slope * x1 + intercept;
+                const x2 = 5;
+                const y2 = slope * x2 + intercept;
+                
+                ctx.beginPath();
+                ctx.strokeStyle = '#f44336';
+                ctx.lineWidth = 2;
+                ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+                ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+                ctx.stroke();
+                
+                // Mostrar pendiente
+                ctx.fillStyle = '#f44336';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText(`m_tangente = ${slope.toFixed(2)}`, canvas.width - 150, 60);
+            }
+            
+            // Dibujar puntos A y B
+            function drawPoints() {
+                // Punto A
+                ctx.beginPath();
+                ctx.fillStyle = '#ff9800';
+                ctx.arc(toCanvasX(a), toCanvasY(f(a)), 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillText("A", toCanvasX(a) + 15, toCanvasY(f(a)));
+                
+                // Punto B
+                ctx.beginPath();
+                ctx.fillStyle = '#4caf50';
+                ctx.arc(toCanvasX(b), toCanvasY(f(b)), 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillText("B", toCanvasX(b) + 15, toCanvasY(f(b)));
+            }
+            
+            // Dibujar todo el gráfico
+            function drawGraph() {
+                // Limpiar el canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Dibujar los componentes
+                drawAxes();
+                drawFunction();
+                drawSecantLine();
+                drawTangentLine();
+                drawPoints();
+                
+                // Actualizar información de puntos
+                pointAValue.textContent = `x = ${a.toFixed(2)}`;
+                pointBValue.textContent = `x = ${b.toFixed(2)}`;
+            }
+            
+            // Modo automático para acercar B a A
+            function animate() {
+                if (!autoMode) return;
+                
+                // Acercar B a A gradualmente
+                if (Math.abs(b - a) > 0.01) {
+                    b = a + (b - a) * 0.95;
+                } else {
+                    b = a + 0.01; // Mantener una pequeña diferencia
+                }
+                
+                pointBSlider.value = b;
+                drawGraph();
+                
+                animationId = requestAnimationFrame(animate);
+            }
+            
+            // Event listeners para los controles
+            pointASlider.addEventListener('input', function() {
+                a = parseFloat(this.value);
+                drawGraph();
+            });
+            
+            pointBSlider.addEventListener('input', function() {
+                b = parseFloat(this.value);
+                drawGraph();
+            });
+            
+            resetBtn.addEventListener('click', function() {
+                a = 1;
+                b = 3;
+                pointASlider.value = a;
+                pointBSlider.value = b;
+                autoMode = false;
+                autoBtn.textContent = "Modo Automático";
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                drawGraph();
+            });
+            
+            autoBtn.addEventListener('click', function() {
+                autoMode = !autoMode;
+                this.textContent = autoMode ? "Detener" : "Modo Automático";
+                
+                if (autoMode) {
+                    animate();
+                } else if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+            });
+            
+            // Dibujar el gráfico inicial
+            drawGraph();
+        });
+    </script>
+</body>
+</html>
